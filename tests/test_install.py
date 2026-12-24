@@ -166,8 +166,10 @@ def test_is_installed_source_changed(project_directory_factory, capsys):
 
 @pytest.mark.slow
 def test_is_prepared_duplicate_package(project_directory_factory):
+    # shortcut: no Python 3.15, until conda-lock's conda finds its pip packages on Windows
     env_yaml = dedent(f"""\
         dependencies:
+          - python<3.15
           - urllib3>1.25
           - pip
           - pip:
@@ -184,8 +186,10 @@ def test_is_prepared_duplicate_package(project_directory_factory):
 
 @pytest.mark.slow
 def test_is_installed_no_sha256(project_directory_factory):
+    # shortcut: no Python 3.15, until conda-lock's conda finds its pip packages on Windows
     env_yaml = dedent(f"""\
         dependencies:
+            - python<3.15
             - defusco::jsonmerge=1.7.0  # sha256 is not available for this package
             - pip:
               - urllib3
