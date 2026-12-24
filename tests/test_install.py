@@ -223,7 +223,7 @@ def test_locked_for_wrong_platform(project_directory_factory):
     env_yaml = dedent("""\
         name: test
         dependencies: []
-        platforms: [dummy-platform]
+        platforms: [linux-s390x]
         """)
 
     project_path = project_directory_factory(env_yaml=env_yaml)
@@ -241,7 +241,7 @@ def test_install_as_platform(project_directory_factory):
     env_yaml = dedent("""\
         name: test
         dependencies: []
-        platforms: [dummy-platform]
+        platforms: [linux-s390x]
         """)
 
     project_path = project_directory_factory(env_yaml=env_yaml)
@@ -250,19 +250,19 @@ def test_install_as_platform(project_directory_factory):
     project.default_environment.lock()
     assert project.default_environment.is_locked
 
-    project.default_environment.install(as_platform="dummy-platform")
+    project.default_environment.install(as_platform="linux-s390x")
 
     with (project.default_environment.prefix / "condarc").open() as f:
         env_condarc = YAML().load(f)
 
-    assert env_condarc["subdir"] == "dummy-platform"
+    assert env_condarc["subdir"] == "linux-s390x"
 
     project.default_environment.install(force=True)
 
     with (project.default_environment.prefix / "condarc").open() as f:
         env_condarc = YAML().load(f)
 
-    assert env_condarc["subdir"] == "dummy-platform"
+    assert env_condarc["subdir"] == "linux-s390x"
 
 
 def test_install_relocks(project_directory_factory, capsys):

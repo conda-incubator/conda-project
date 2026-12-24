@@ -28,7 +28,7 @@ requirements:
     {% endfor %}
   run:
     - python {{ project['requires-python'] }}
-    - conda-lock >=2.5.6
+    - conda-lock >=4.0.4
     - lockfile
     - pexpect
     - ruamel.yaml

@@ -136,7 +136,8 @@ def env_export(
 
         n_conda += 1
 
-        if from_history and p.requested_spec == "None":
+        # conda 26 leaves requested_spec out instead of writing "None"
+        if from_history and p.get("requested_spec", "None") == "None":
             continue
 
         if from_history and pin_versions:
@@ -192,7 +193,7 @@ def env_export(
             if full_export or empty:
                 exported = requested
             else:
-                exported = tmp / "exported.yml"
+                exported = tmp / "environment.yml"
                 call_conda(
                     ["env", "export", "-p", str(prefix), "--file", str(exported)]
                 )
@@ -201,6 +202,8 @@ def env_export(
             call_conda(
                 [
                     "lock",
+                    "--conda",
+                    CONDA_EXE,
                     "-f",
                     str(exported),
                     "--lockfile",

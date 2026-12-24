@@ -12,7 +12,7 @@ authors = [
 ]
 license = "BSD-3-Clause"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.11"
 keywords = [ "conda-project" ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -21,9 +21,6 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -33,7 +30,7 @@ classifiers = [
     "Topic :: Utilities",
 ]
 dependencies = [
-    "conda-lock >=2.5.6",
+    "conda-lock >=4.0.4",
     "lockfile",
     "pexpect",
     "ruamel.yaml",
@@ -109,7 +106,7 @@ profile = "black"
 
 [tool.mypy]
 files = [ "src/conda_project/**/*.py" ]
-python_version = "3.8"
+python_version = "3.11"
 disallow_untyped_defs = true
 warn_no_return = true
 

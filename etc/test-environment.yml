@@ -2,7 +2,7 @@ name: test-conda-project
 channels:
   - conda-forge
 dependencies:
-  - conda-lock=2.5.8
+  - conda-lock >=4.0.4
   - pexpect
   - lockfile
   - ruamel.yaml
