@@ -166,8 +166,10 @@ def test_is_installed_source_changed(project_directory_factory, capsys):
 
 @pytest.mark.slow
 def test_is_prepared_duplicate_package(project_directory_factory):
+    # shortcut: no Python 3.15, until conda-lock's conda finds its pip packages on Windows
     env_yaml = dedent(f"""\
         dependencies:
+          - python<3.15
           - urllib3>1.25
           - pip
           - pip:
@@ -184,8 +186,10 @@ def test_is_prepared_duplicate_package(project_directory_factory):
 
 @pytest.mark.slow
 def test_is_installed_no_sha256(project_directory_factory):
+    # shortcut: no Python 3.15, until conda-lock's conda finds its pip packages on Windows
     env_yaml = dedent(f"""\
         dependencies:
+            - python<3.15
             - defusco::jsonmerge=1.7.0  # sha256 is not available for this package
             - pip:
               - urllib3
@@ -223,7 +227,7 @@ def test_locked_for_wrong_platform(project_directory_factory):
     env_yaml = dedent("""\
         name: test
         dependencies: []
-        platforms: [dummy-platform]
+        platforms: [linux-s390x]
         """)
 
     project_path = project_directory_factory(env_yaml=env_yaml)
@@ -241,7 +245,7 @@ def test_install_as_platform(project_directory_factory):
     env_yaml = dedent("""\
         name: test
         dependencies: []
-        platforms: [dummy-platform]
+        platforms: [linux-s390x]
         """)
 
     project_path = project_directory_factory(env_yaml=env_yaml)
@@ -250,19 +254,19 @@ def test_install_as_platform(project_directory_factory):
     project.default_environment.lock()
     assert project.default_environment.is_locked
 
-    project.default_environment.install(as_platform="dummy-platform")
+    project.default_environment.install(as_platform="linux-s390x")
 
     with (project.default_environment.prefix / "condarc").open() as f:
         env_condarc = YAML().load(f)
 
-    assert env_condarc["subdir"] == "dummy-platform"
+    assert env_condarc["subdir"] == "linux-s390x"
 
     project.default_environment.install(force=True)
 
     with (project.default_environment.prefix / "condarc").open() as f:
         env_condarc = YAML().load(f)
 
-    assert env_condarc["subdir"] == "dummy-platform"
+    assert env_condarc["subdir"] == "linux-s390x"
 
 
 def test_install_relocks(project_directory_factory, capsys):

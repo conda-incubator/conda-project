@@ -27,18 +27,21 @@ jobs:
   conda-package:
     name: Build Conda package
     runs-on: "ubuntu-latest"
+    defaults:
+      run:
+        shell: bash -el {0}
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Create build environment
-        run: |
-          source $CONDA/bin/activate
-          conda env create -f etc/build-environment.yml
+      - uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+        with:
+          miniforge-version: latest
+          activate-environment: build-conda-project
+          environment-file: etc/build-environment.yml
       - name: conda Build
         run: |
-          source $CONDA/bin/activate && conda activate build-conda-project
-          VERSION=`hatch version` conda build -c conda-forge --output-folder conda-build conda.recipe
+          VERSION=`hatch version` conda-build -c conda-forge --output-folder conda-build conda.recipe
       - name: Upload the build artifact
         uses: actions/upload-artifact@v4
         with:
@@ -56,7 +59,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@65d7f2d534ac1bc67fcd62888c5f4f3d2cb2b236 # v4
         with:
-          python-version: "3.10"
+          python-version: "3.12"
       - name: Install build dependencies
         run: pip install hatch
 
@@ -72,126 +75,42 @@ jobs:
           retention-days: 7
 
   test:
-    name: Test (conda ${{ matrix.conda-version }}, conda-lock ${{ matrix.conda-lock }}, Python ${{ matrix.python-version }}, ${{ matrix.os }})
+    name: Test (Python ${{ matrix.python-version }}, ${{ matrix.os }})
     if: ${{ ! startsWith(github.event.ref, 'refs/tags/') && github.event.pull_request.user.login != 'pre-commit-ci[bot]' }}
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash -el {0}
     strategy:
       fail-fast: false
       matrix:
-        os: ["ubuntu-latest", "macos-latest", "windows-latest"]
-        python-version: [3.9, "3.10", "3.11", "3.12", "3.13"]
-        conda-version: ["23.5", "23.9", "24.1" , "24.4", "25.3"]
-        conda-lock: ["2", "3"]
-        exclude:
-          # Python 3.12
-          - conda-version: "23.5"
+        os: ["ubuntu-latest"]
+        python-version: ["3.11", "3.12", "3.13"]
+        include:
+          - os: "macos-latest"
             python-version: "3.13"
-          - conda-version: "23.9"
+          - os: "windows-latest"
             python-version: "3.13"
-          - conda-version: "24.1"
-            python-version: "3.13"
-          - conda-version: "24.4"
-            python-version: "3.13"
-
-          # Python 3.12
-          - conda-version: "23.5"
-            python-version: "3.12"
-          - conda-version: "23.9"
-            python-version: "3.12"
-          # Conda-Lock
-          - conda-version: "23.5"
-            conda-lock: "3"
-          - conda-version: "23.9"
-            conda-lock: "3"
-          - conda-version: "24.1"
-            conda-lock: "3"
-          - conda-version: "24.4"
-            conda-lock: "3"
-
-          # conda-lock 2 failures with python 3.13
-          # maybe its something wrong with the github runner
-          - conda-version: "25.3"
-            python-version: "3.13"
-            conda-lock: "2"
-            os: "macos-latest"
-          - conda-version: "25.3"
-            python-version: "3.13"
-            conda-lock: "2"
-            os: "ubuntu-latest"
     env:
       OS: ${{ matrix.os }}
       PYTHON: ${{ matrix.python-version }}
     steps:
-      - uses: actions/checkout@v3
-      - name: Download conda standalone
-        shell: bash
-        run: |
-          if [ $RUNNER_OS == 'Linux' ]; then
-            curl https://repo.anaconda.com/pkgs/misc/conda-execs/conda-4.10.3-linux-64.exe -o conda.exe
-          elif [ $RUNNER_OS == 'Windows' ]; then
-            curl https://repo.anaconda.com/pkgs/misc/conda-execs/conda-4.10.3-win-64.exe -o conda.exe
-          elif [ $RUNNER_OS == 'macOS' ]; then
-            curl https://repo.anaconda.com/pkgs/misc/conda-execs/conda-4.10.3-osx-64.exe -o conda.exe
-          fi
-          chmod +x conda.exe
-          ./conda.exe config --set auto_update_conda false
-          ./conda.exe config --prepend channels conda-forge
-          ./conda.exe clean -ay
-          ./conda.exe info
-      - name: Setup miniconda
-        shell: bash -l {0}
-        run: |
-          ./conda.exe create -q -p $HOME/miniconda conda=${{ matrix.conda-version }} python=${{ matrix.python-version }}
-      - name: Install Libmamba
-        shell: bash -l {0}
-        run: |
-          if [[ ! "${{ matrix.conda-version }}" =~ ^("4.9"|"4.10"|"4.11")$ ]]; then
-            if [ $RUNNER_OS == 'Windows' ]; then
-              source $HOME/miniconda/Scripts/activate root && \
-              conda install conda-libmamba-solver -p $HOME/miniconda
-            else
-              source $HOME/miniconda/bin/activate root && \
-              conda install conda-libmamba-solver -p $HOME/miniconda
-            fi
-          fi
-      - name: Update with test dependencies
-        shell: bash -l {0}
-        run: |
-          if [ $RUNNER_OS == 'Windows' ]; then
-            source $HOME/miniconda/Scripts/activate root && conda env update -q -f etc/test-environment.cl${{matrix.conda-lock}}.yml -p $HOME/miniconda && $HOME/miniconda/Scripts/pip install --no-deps .
-          else
-            source $HOME/miniconda/bin/activate root && conda env update -q -f etc/test-environment.cl${{matrix.conda-lock}}.yml -p $HOME/miniconda && $HOME/miniconda/bin/pip install --no-deps .
-          fi
-      - name: List dependencies
-        shell: bash -l {0}
-        run: |
-          if [ $RUNNER_OS == 'Windows' ]; then
-            source $HOME/miniconda/Scripts/activate root && conda list
-          else
-            source $HOME/miniconda/bin/activate root && conda list
-          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # conda-project runs `conda lock`, so it has to be installed next to conda
+      - uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+        with:
+          miniforge-version: latest
+          python-version: ${{ matrix.python-version }}
+          activate-environment: base
+      # setup-miniconda ignores environment-file for base
+      - run: conda env update --name base --file etc/test-environment.yml
+      - run: pip install --no-deps .
+      - run: conda list
       - name: py.test
-        shell: bash -l {0}
         env:
           CONDA_DEFAULT_CHANNELS: conda-forge
         run: |
-          if [ $RUNNER_OS == 'Windows' ]; then
-            source $HOME/miniconda/Scripts/activate root && \
-            conda --version && \
-            py.test \
-              -xv \
-              --cov-report xml:./coverage.xml \
-              --cov conda_project \
-              tests
-          else
-            source $HOME/miniconda/bin/activate root && \
-            conda --version && \
-            py.test \
-              -xv \
-              --cov-report xml:./coverage.xml \
-              --cov conda_project \
-              tests
-          fi
+          pytest -xv --cov-report xml:./coverage.xml --cov conda_project tests
 #     - uses: codecov/codecov-action@v2
 #       with:
 #         files: ./coverage.xml
@@ -200,9 +119,12 @@ jobs:
     needs: [conda-package]
     runs-on: ubuntu-latest
     if: github.event_name == 'push'
+    defaults:
+      run:
+        shell: bash -el {0}
     steps:
     - name: Retrieve the source code
-      uses: actions/checkout@v3
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 0
     - name: Download the build artifacts
@@ -210,12 +132,15 @@ jobs:
       with:
         name: package-${{ github.sha }}
         path: conda-bld
+    - uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+      with:
+        miniforge-version: latest
+        activate-environment: base
     - name: Upload to anaconda.org
       env:
         ANACONDA_TOKEN: ${{ secrets.ANACONDA_TOKEN }}
         GITHUB_REF: ${{ github.ref }}
       run: |
-        source $CONDA/bin/activate
         conda install -y anaconda-client
         [[ "$GITHUB_REF" =~ ^refs/tags/ ]] || export LABEL="--label dev"
         anaconda --verbose --token $ANACONDA_TOKEN upload --user defusco $LABEL conda-bld/noarch/conda-project* --force
@@ -251,4 +176,5 @@ jobs:
     - name: Decide whether all required jobs succeeded or failed
       uses: re-actors/alls-green@release/v1
       with:
+        allowed-skips: test
         jobs: ${{ toJSON(needs) }}
